@@ -1,33 +1,34 @@
-# Classroom Admin — OU & Course Manager
+# Google Classroom Manager — St. Mary Catholic School
 
 A single-page admin console for browsing Google Workspace Organizational
 Units, bulk-enrolling students, and inspecting/managing Google Classroom
 courses — including courses whose owning teacher account has since been
 suspended or deleted.
 
-Two parts:
-- `index.html` — the frontend. Pure HTML/JS (UnoCSS runtime, no build step).
-- `Code.gs` — the backend, deployed as a Google Apps Script Web App.
+Files:
+- `index.html` — the whole frontend. No build step.
+- `School-logo.png`, `Holy-Family.png`, `classroom-manager-logo.png` — header and sign-in images. Upload them next to `index.html`.
+- `Code.gs` — the backend, deployed as a Google Apps Script Web App (kept in the Apps Script project).
+- `Speed.gs` — optional second script file for the same Apps Script project. Install steps are at the top of the file.
 
-## What changed from the original version
+## Look
 
-- **Fixed bugs**: the "scan teachers from OU" course-scoping control silently
-  limited which classrooms you could see (and could miss courses owned by
-  suspended teachers if they weren't returned by the per-OU user scan). It's
-  removed — `getCourses` now always lists every course in the domain in one
-  pass, which is both simpler and the only reliable way to surface
-  owner-deactivated courses.
-- **New**: a stats row (Total classrooms / Active / Owner deactivated /
-  Distinct teachers) plus an "Only owner-deactivated" filter and a badge on
-  each course row, so you can find classrooms made by teachers who've left
-  or been suspended.
-- **New**: course listing is cached server-side for 5 minutes (`refresh=1`
-  to force a rescan) so the domain-wide sweep doesn't hit quota/timeout on
-  every click.
-- **UI**: modernized visual style (new color system, spacing, focus states),
-  same layout and functionality otherwise.
-- **Config**: `API_URL` now clearly marked as a placeholder — the page shows
-  a clear error instead of a silent network failure if you forget to set it.
+Matches the IT Help Desk app, in orange. To change the color, edit `--brand`,
+`--accent`, `--accent-ink`, `--accent-tint` and `--accent-line` at the top of
+the `<style>` block.
+
+## How loading works
+
+- Each list is shown from the last copy in the browser, then checked against
+  the server and redrawn only if something changed.
+- The classroom list, org units and settings are kept in `localStorage` for up
+  to 7 days. Anything listing students is kept in `sessionStorage`, which is
+  cleared when the tab closes. Signing out clears both.
+- Rosters load early for the first 8 classrooms shown and for any classroom
+  pointed at for a moment.
+- If the server says its saved roster (or classroom list) is over 12 hours
+  old, the page asks for a fresh one in the background.
+- The refresh buttons always go straight to Google.
 
 ## 1. Deploy the backend (Google Apps Script)
 
@@ -89,7 +90,7 @@ Two parts:
    ```
    and replace it with the Web App URL from step 1 (it looks like
    `https://script.google.com/macros/s/AKfycb.../exec`).
-2. Push `index.html` to a GitHub repo.
+2. Push `index.html` and the three images to a GitHub repo.
 3. In the repo, go to **Settings → Pages**, set **Source** to the branch and
    root folder containing `index.html`, and save. GitHub will publish it at
    `https://<username>.github.io/<repo>/`.
@@ -101,11 +102,10 @@ Two parts:
 
 ## 3. Verify it's working
 
-- Open the deployed page. The **OU & Students** tab should populate the OU
+- Open the deployed page. The **People** screen should fill the Class group
   dropdown within a couple seconds.
-- Switch to **Classrooms** — the stats row should populate, and any courses
-  owned by suspended/deleted teachers should show an **Owner inactive**
-  badge (check the "Only owner-deactivated" box to isolate them).
+- Switch to **Classrooms** — any courses owned by suspended/deleted teachers
+  show an **Owner inactive** badge, with their own filter at the top.
 - If you see a toast saying "Set API_URL…", you skipped step 2.1 above.
 - If you see "Server responded with status 401/403", the account used to
   authorize the Apps Script deployment lacks the Workspace admin roles
